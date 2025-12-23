@@ -675,12 +675,15 @@ function checkExtraBallBrickCollision(ball) {
       }
 
       if (activePowerups.superBall && brick.maxHits !== Infinity) {
-        // Super ball destroys brick instantly
+        // Super ball destroys brick instantly and passes through
         brick.isDestroyed = true;
         gameState.score += brick.points;
         updateUI();
         createParticles(ballCenterX, ballCenterY, brick.color, impactSide);
         playBrickBreakSound(impactSide);
+        spawnPowerUp(brick.x + brick.width / 2 - 15, brick.y);
+        // Ball passes through, no bounce - continue to check more bricks
+        continue;
       } else {
         const wasDestroyed = brick.hit(impactSide);
         if (wasDestroyed) {
@@ -689,6 +692,7 @@ function checkExtraBallBrickCollision(ball) {
         }
       }
 
+      // Normal ball bounces off brick
       if (Math.abs(deltaX) > Math.abs(deltaY)) {
         ball.dx = -ball.dx;
       } else {
@@ -879,7 +883,7 @@ function checkBallBrickCollision() {
         createParticles(ballCenterX, ballCenterY, brick.color, impactSide);
         playBrickBreakSound(impactSide);
         spawnPowerUp(brick.x + brick.width / 2 - 15, brick.y);
-        // Ball passes through, no bounce
+        // Ball passes through, no bounce - continue to check more bricks
         continue;
       }
 
@@ -892,6 +896,7 @@ function checkBallBrickCollision() {
         spawnPowerUp(brick.x + brick.width / 2 - 15, brick.y);
       }
 
+      // Normal ball bounces off brick
       if (Math.abs(deltaX) > Math.abs(deltaY)) {
         ball.dx = -ball.dx;
       } else {
