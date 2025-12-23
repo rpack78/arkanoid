@@ -105,6 +105,7 @@ let gameState = {
   ballStuckToPaddle: true,
   powerupsSpawned: 0,
   maxPowerupsPerLevel: 0,
+  animationTime: 0,
 };
 
 // Paddle Object
@@ -170,6 +171,48 @@ const ball = {
   draw: function () {
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+
+    // Choose colors based on active powerups
+    let color1, color2;
+
+    if (activePowerups.superBall) {
+      // Gold/yellow pulsating glow for super ball
+      const pulse = Math.sin(gameState.animationTime * 0.1) * 0.3 + 0.7;
+      const glowSize =
+        this.radius + 3 + Math.sin(gameState.animationTime * 0.1) * 2;
+
+      // Draw outer glow
+      ctx.save();
+      ctx.globalAlpha = 0.5 * pulse;
+      const glowGradient = ctx.createRadialGradient(
+        this.x,
+        this.y,
+        0,
+        this.x,
+        this.y,
+        glowSize
+      );
+      glowGradient.addColorStop(0, "#FFD60A");
+      glowGradient.addColorStop(1, "rgba(255, 214, 10, 0)");
+      ctx.fillStyle = glowGradient;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, glowSize, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Ball itself
+      color1 = "#FFED4E";
+      color2 = "#FFD60A";
+    } else if (activePowerups.stickyBall) {
+      // Pink/magenta for sticky ball
+      color1 = "#FF8DC7";
+      color2 = "#F72585";
+    } else {
+      // Default colors
+      color1 = "#FFE66D";
+      color2 = "#FF6B6B";
+    }
+
     const gradient = ctx.createRadialGradient(
       this.x,
       this.y,
@@ -178,8 +221,8 @@ const ball = {
       this.y,
       this.radius
     );
-    gradient.addColorStop(0, "#FFE66D");
-    gradient.addColorStop(1, "#FF6B6B");
+    gradient.addColorStop(0, color1);
+    gradient.addColorStop(1, color2);
     ctx.fillStyle = gradient;
     ctx.fill();
     ctx.closePath();
@@ -373,6 +416,11 @@ function spawnPowerUp(x, y) {
     return;
   }
 
+  // Limit to max 2 powerups falling at once
+  if (powerups.length >= 2) {
+    return;
+  }
+
   // Random chance to spawn (about 30% when under limit)
   if (Math.random() < 0.3) {
     const types = Object.keys(POWERUP_TYPES);
@@ -495,6 +543,44 @@ function createMultiBalls(count) {
       draw: function () {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+
+        // Match main ball's color based on powerups
+        let color1, color2;
+
+        if (activePowerups.superBall) {
+          const pulse = Math.sin(gameState.animationTime * 0.1) * 0.3 + 0.7;
+          const glowSize =
+            this.radius + 3 + Math.sin(gameState.animationTime * 0.1) * 2;
+
+          // Draw outer glow
+          ctx.save();
+          ctx.globalAlpha = 0.5 * pulse;
+          const glowGradient = ctx.createRadialGradient(
+            this.x,
+            this.y,
+            0,
+            this.x,
+            this.y,
+            glowSize
+          );
+          glowGradient.addColorStop(0, "#FFD60A");
+          glowGradient.addColorStop(1, "rgba(255, 214, 10, 0)");
+          ctx.fillStyle = glowGradient;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, glowSize, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          color1 = "#FFED4E";
+          color2 = "#FFD60A";
+        } else if (activePowerups.stickyBall) {
+          color1 = "#FF8DC7";
+          color2 = "#F72585";
+        } else {
+          color1 = "#FFE66D";
+          color2 = "#FF6B6B";
+        }
+
         const gradient = ctx.createRadialGradient(
           this.x,
           this.y,
@@ -503,8 +589,8 @@ function createMultiBalls(count) {
           this.y,
           this.radius
         );
-        gradient.addColorStop(0, "#FFE66D");
-        gradient.addColorStop(1, "#FF6B6B");
+        gradient.addColorStop(0, color1);
+        gradient.addColorStop(1, color2);
         ctx.fillStyle = gradient;
         ctx.fill();
         ctx.closePath();
@@ -910,6 +996,9 @@ function gameLoop() {
 
   clearCanvas();
 
+  // Update animation time for effects
+  gameState.animationTime++;
+
   // Update
   ball.update();
   updateParticles();
@@ -988,6 +1077,7 @@ function startGame() {
     ballStuckToPaddle: true,
     powerupsSpawned: 0,
     maxPowerupsPerLevel: 0,
+    animationTime: 0,
   };
 
   // Reset paddle size
