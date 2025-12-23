@@ -103,6 +103,8 @@ let gameState = {
   isLevelComplete: false,
   isRunning: false,
   ballStuckToPaddle: true,
+  powerupsSpawned: 0,
+  maxPowerupsPerLevel: 0,
 };
 
 // Paddle Object
@@ -204,6 +206,26 @@ let bricks = [];
 // Particles Array
 let particles = [];
 
+// Power-ups Array
+let powerups = [];
+
+// Power-up Types
+const POWERUP_TYPES = {
+  LONGER_PADDLE: { name: "Longer Paddle", color: "#00D9FF", duration: 15000 }, // Cyan
+  SLOWER_BALL: { name: "Slower Ball", color: "#9D4EDD", duration: 10000 }, // Purple
+  MULTI_BALL: { name: "Multi Ball", color: "#FF6B35", duration: null }, // Orange
+  STICKY_BALL: { name: "Sticky Ball", color: "#F72585", duration: 20000 }, // Pink
+  SUPER_BALL: { name: "Super Ball", color: "#FFD60A", duration: 8000 }, // Gold
+};
+
+// Active power-ups tracking
+let activePowerups = {
+  longerPaddle: false,
+  slowerBall: false,
+  stickyBall: false,
+  superBall: false,
+};
+
 // Particle Class
 class Particle {
   constructor(x, y, color, angle, speed) {
@@ -287,6 +309,308 @@ function updateParticles() {
 function drawParticles() {
   for (let particle of particles) {
     particle.draw();
+  }
+}
+
+// PowerUp Class
+class PowerUp {
+  constructor(x, y, type) {
+    this.x = x;
+    this.y = y;
+    this.width = 30;
+    this.height = 20;
+    this.type = type;
+    this.color = POWERUP_TYPES[type].color;
+    this.name = POWERUP_TYPES[type].name;
+    this.speed = 2;
+    this.collected = false;
+  }
+
+  update() {
+    this.y += this.speed;
+  }
+
+  draw() {
+    // Draw power-up capsule
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+
+    // Add gradient
+    const gradient = ctx.createLinearGradient(
+      this.x,
+      this.y,
+      this.x,
+      this.y + this.height
+    );
+    gradient.addColorStop(0, this.color);
+    gradient.addColorStop(1, this.color + "99");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+
+    // Draw border
+    ctx.strokeStyle = "#FFF";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+    // Draw letter indicator
+    ctx.fillStyle = "#FFF";
+    ctx.font = "bold 12px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const letter = this.name.charAt(0);
+    ctx.fillText(letter, this.x + this.width / 2, this.y + this.height / 2);
+  }
+
+  isOffScreen() {
+    return this.y > CANVAS_HEIGHT;
+  }
+}
+
+// Spawn power-up from brick location
+function spawnPowerUp(x, y) {
+  // Check if we've reached max powerups for this level
+  if (gameState.powerupsSpawned >= gameState.maxPowerupsPerLevel) {
+    return;
+  }
+
+  // Random chance to spawn (about 30% when under limit)
+  if (Math.random() < 0.3) {
+    const types = Object.keys(POWERUP_TYPES);
+    const randomType = types[Math.floor(Math.random() * types.length)];
+    powerups.push(new PowerUp(x, y, randomType));
+    gameState.powerupsSpawned++;
+  }
+}
+
+// Update all power-ups
+function updatePowerups() {
+  for (let i = powerups.length - 1; i >= 0; i--) {
+    powerups[i].update();
+
+    // Check collision with paddle
+    if (checkPowerupPaddleCollision(powerups[i])) {
+      activatePowerup(powerups[i].type);
+      powerups.splice(i, 1);
+    } else if (powerups[i].isOffScreen()) {
+      powerups.splice(i, 1);
+    }
+  }
+}
+
+// Draw all power-ups
+function drawPowerups() {
+  for (let powerup of powerups) {
+    powerup.draw();
+  }
+}
+
+// Check power-up collision with paddle
+function checkPowerupPaddleCollision(powerup) {
+  return (
+    powerup.x + powerup.width > paddle.x &&
+    powerup.x < paddle.x + paddle.width &&
+    powerup.y + powerup.height > paddle.y &&
+    powerup.y < paddle.y + paddle.height
+  );
+}
+
+// Activate power-up effect
+function activatePowerup(type) {
+  switch (type) {
+    case "LONGER_PADDLE":
+      if (!activePowerups.longerPaddle) {
+        activePowerups.longerPaddle = true;
+        paddle.width = PADDLE_WIDTH * 1.5;
+        setTimeout(() => {
+          if (activePowerups.longerPaddle) {
+            paddle.width = PADDLE_WIDTH;
+            activePowerups.longerPaddle = false;
+          }
+        }, POWERUP_TYPES.LONGER_PADDLE.duration);
+      }
+      break;
+
+    case "SLOWER_BALL":
+      if (!activePowerups.slowerBall) {
+        activePowerups.slowerBall = true;
+        const speedReduction = 0.6;
+        ball.dx *= speedReduction;
+        ball.dy *= speedReduction;
+        ball.speed *= speedReduction;
+        setTimeout(() => {
+          if (activePowerups.slowerBall) {
+            ball.dx /= speedReduction;
+            ball.dy /= speedReduction;
+            ball.speed /= speedReduction;
+            activePowerups.slowerBall = false;
+          }
+        }, POWERUP_TYPES.SLOWER_BALL.duration);
+      }
+      break;
+
+    case "MULTI_BALL":
+      // Create 2 additional balls
+      createMultiBalls(2);
+      break;
+
+    case "STICKY_BALL":
+      if (!activePowerups.stickyBall) {
+        activePowerups.stickyBall = true;
+        setTimeout(() => {
+          activePowerups.stickyBall = false;
+        }, POWERUP_TYPES.STICKY_BALL.duration);
+      }
+      break;
+
+    case "SUPER_BALL":
+      if (!activePowerups.superBall) {
+        activePowerups.superBall = true;
+        setTimeout(() => {
+          activePowerups.superBall = false;
+        }, POWERUP_TYPES.SUPER_BALL.duration);
+      }
+      break;
+  }
+}
+
+// Additional balls array for multi-ball powerup
+let extraBalls = [];
+
+// Create multiple balls
+function createMultiBalls(count) {
+  for (let i = 0; i < count; i++) {
+    const newBall = {
+      x: ball.x,
+      y: ball.y,
+      dx: (Math.random() - 0.5) * 8,
+      dy: -INITIAL_BALL_SPEED,
+      radius: BALL_RADIUS,
+      speed: INITIAL_BALL_SPEED,
+
+      update: function () {
+        this.x += this.dx;
+        this.y += this.dy;
+      },
+
+      draw: function () {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        const gradient = ctx.createRadialGradient(
+          this.x,
+          this.y,
+          0,
+          this.x,
+          this.y,
+          this.radius
+        );
+        gradient.addColorStop(0, "#FFE66D");
+        gradient.addColorStop(1, "#FF6B6B");
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.closePath();
+      },
+    };
+    extraBalls.push(newBall);
+  }
+}
+
+// Update extra balls
+function updateExtraBalls() {
+  for (let i = extraBalls.length - 1; i >= 0; i--) {
+    const ball = extraBalls[i];
+    ball.update();
+
+    // Check wall collisions
+    if (ball.x - ball.radius <= 0 || ball.x + ball.radius >= CANVAS_WIDTH) {
+      ball.dx = -ball.dx;
+      playWallSound();
+    }
+    if (ball.y - ball.radius <= 0) {
+      ball.dy = -ball.dy;
+      playWallSound();
+    }
+
+    // Check if ball fell off
+    if (ball.y - ball.radius >= CANVAS_HEIGHT) {
+      extraBalls.splice(i, 1);
+      continue;
+    }
+
+    // Check paddle collision
+    checkExtraBallPaddleCollision(ball);
+
+    // Check brick collision
+    checkExtraBallBrickCollision(ball);
+  }
+}
+
+// Check extra ball paddle collision
+function checkExtraBallPaddleCollision(ball) {
+  if (
+    ball.y + ball.radius >= paddle.y &&
+    ball.x >= paddle.x &&
+    ball.x <= paddle.x + paddle.width &&
+    ball.dy > 0
+  ) {
+    const hitPos =
+      (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+    ball.dx = hitPos * 5;
+    ball.dy = -Math.abs(ball.dy);
+    if (Math.abs(ball.dy) < 2) {
+      ball.dy = ball.dy > 0 ? 2 : -2;
+    }
+    playPaddleSound();
+  }
+}
+
+// Check extra ball brick collision
+function checkExtraBallBrickCollision(ball) {
+  for (let brick of bricks) {
+    if (brick.isDestroyed) continue;
+
+    if (
+      ball.x + ball.radius > brick.x &&
+      ball.x - ball.radius < brick.x + brick.width &&
+      ball.y + ball.radius > brick.y &&
+      ball.y - ball.radius < brick.y + brick.height
+    ) {
+      const ballCenterX = ball.x;
+      const ballCenterY = ball.y;
+      const brickCenterX = brick.x + brick.width / 2;
+      const brickCenterY = brick.y + brick.height / 2;
+      const deltaX = ballCenterX - brickCenterX;
+      const deltaY = ballCenterY - brickCenterY;
+
+      let impactSide = "center";
+      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+        impactSide = deltaX > 0 ? "right" : "left";
+      } else {
+        impactSide = deltaY > 0 ? "bottom" : "top";
+      }
+
+      if (activePowerups.superBall && brick.maxHits !== Infinity) {
+        // Super ball destroys brick instantly
+        brick.isDestroyed = true;
+        gameState.score += brick.points;
+        updateUI();
+        createParticles(ballCenterX, ballCenterY, brick.color, impactSide);
+        playBrickBreakSound(impactSide);
+      } else {
+        const wasDestroyed = brick.hit(impactSide);
+        if (wasDestroyed) {
+          createParticles(ballCenterX, ballCenterY, brick.color, impactSide);
+          spawnPowerUp(brick.x + brick.width / 2 - 15, brick.y);
+        }
+      }
+
+      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+        ball.dx = -ball.dx;
+      } else {
+        ball.dy = -ball.dy;
+      }
+
+      break;
+    }
   }
 }
 
@@ -394,8 +718,12 @@ function loadLevel(levelIndex) {
   }
 
   gameState.currentLevel = levelIndex;
+  gameState.powerupsSpawned = 0;
+  gameState.maxPowerupsPerLevel = Math.floor(Math.random() * 4) + 5; // 5-8 powerups
   createBricksFromPattern(LEVELS[levelIndex].pattern);
   ball.reset();
+  powerups = []; // Clear any remaining powerups
+  extraBalls = []; // Clear extra balls
   updateUI();
 }
 
@@ -422,6 +750,11 @@ function checkBallPaddleCollision() {
 
     // Play paddle hit sound
     playPaddleSound();
+
+    // Sticky ball effect
+    if (activePowerups.stickyBall && !gameState.ballStuckToPaddle) {
+      gameState.ballStuckToPaddle = true;
+    }
   }
 }
 
@@ -452,12 +785,25 @@ function checkBallBrickCollision() {
         impactSide = deltaY > 0 ? "bottom" : "top";
       }
 
+      // Super ball effect - destroys bricks instantly (except indestructible)
+      if (activePowerups.superBall && brick.maxHits !== Infinity) {
+        brick.isDestroyed = true;
+        gameState.score += brick.points;
+        updateUI();
+        createParticles(ballCenterX, ballCenterY, brick.color, impactSide);
+        playBrickBreakSound(impactSide);
+        spawnPowerUp(brick.x + brick.width / 2 - 15, brick.y);
+        // Ball passes through, no bounce
+        continue;
+      }
+
       // Check if brick was destroyed
       const wasDestroyed = brick.hit(impactSide);
 
-      // Create particles if brick was destroyed
+      // Create particles and spawn powerup if brick was destroyed
       if (wasDestroyed) {
         createParticles(ballCenterX, ballCenterY, brick.color, impactSide);
+        spawnPowerUp(brick.x + brick.width / 2 - 15, brick.y);
       }
 
       if (Math.abs(deltaX) > Math.abs(deltaY)) {
@@ -530,6 +876,32 @@ function drawUI() {
   ctx.font = "bold 20px Arial";
   ctx.textAlign = "center";
   ctx.fillText(LEVELS[gameState.currentLevel].name, CANVAS_WIDTH / 2, 30);
+
+  // Draw active powerups
+  ctx.font = "12px Arial";
+  ctx.textAlign = "left";
+  let yOffset = 60;
+
+  if (activePowerups.longerPaddle) {
+    ctx.fillStyle = POWERUP_TYPES.LONGER_PADDLE.color;
+    ctx.fillText("◆ Longer Paddle", 10, yOffset);
+    yOffset += 20;
+  }
+  if (activePowerups.slowerBall) {
+    ctx.fillStyle = POWERUP_TYPES.SLOWER_BALL.color;
+    ctx.fillText("◆ Slower Ball", 10, yOffset);
+    yOffset += 20;
+  }
+  if (activePowerups.stickyBall) {
+    ctx.fillStyle = POWERUP_TYPES.STICKY_BALL.color;
+    ctx.fillText("◆ Sticky Ball", 10, yOffset);
+    yOffset += 20;
+  }
+  if (activePowerups.superBall) {
+    ctx.fillStyle = POWERUP_TYPES.SUPER_BALL.color;
+    ctx.fillText("◆ Super Ball", 10, yOffset);
+    yOffset += 20;
+  }
 }
 
 // Game Loop
@@ -541,6 +913,8 @@ function gameLoop() {
   // Update
   ball.update();
   updateParticles();
+  updatePowerups();
+  updateExtraBalls();
 
   // Only check collisions when ball is not stuck to paddle
   if (!gameState.ballStuckToPaddle) {
@@ -559,8 +933,10 @@ function gameLoop() {
   // Draw
   drawBricks();
   drawParticles();
+  drawPowerups();
   paddle.draw();
   ball.draw();
+  extraBalls.forEach((b) => b.draw());
   drawUI();
 
   if (gameState.isRunning) {
@@ -610,7 +986,24 @@ function startGame() {
     isLevelComplete: false,
     isRunning: true,
     ballStuckToPaddle: true,
+    powerupsSpawned: 0,
+    maxPowerupsPerLevel: 0,
   };
+
+  // Reset paddle size
+  paddle.width = PADDLE_WIDTH;
+
+  // Reset all active powerups
+  activePowerups = {
+    longerPaddle: false,
+    slowerBall: false,
+    stickyBall: false,
+    superBall: false,
+  };
+
+  // Clear powerups and extra balls
+  powerups = [];
+  extraBalls = [];
 
   loadLevel(0);
   updateUI();
