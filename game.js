@@ -742,42 +742,80 @@ class Brick {
     if (this.isDestroyed) return;
 
     // Calculate color intensity based on hits remaining
-    let color = this.color;
+    let baseColor = this.color;
     if (this.hits < this.maxHits && this.maxHits !== Infinity) {
       const opacity = this.hits / this.maxHits;
-      color =
+      baseColor =
         this.color +
         Math.floor(opacity * 100)
           .toString(16)
           .padStart(2, "0");
     }
 
-    ctx.fillStyle = color;
-    ctx.fillRect(this.x, this.y, this.width, this.height);
+    // Draw shadow for 3D effect (bottom-right)
+    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    ctx.fillRect(this.x + 3, this.y + 3, this.width, this.height);
 
-    // Add gradient effect
+    // Parse base color to create lighter and darker variants
+    const r = parseInt(baseColor.slice(1, 3), 16);
+    const g = parseInt(baseColor.slice(3, 5), 16);
+    const b = parseInt(baseColor.slice(5, 7), 16);
+
+    // Create lighter color for highlight (top-left light source)
+    const lighten = (val) => Math.min(255, val + 60);
+    const lightColor = `rgb(${lighten(r)}, ${lighten(g)}, ${lighten(b)})`;
+
+    // Create darker color for shadow areas
+    const darken = (val) => Math.max(0, val - 40);
+    const darkColor = `rgb(${darken(r)}, ${darken(g)}, ${darken(b)})`;
+
+    // Main brick body with gradient (light source from top-left)
     const gradient = ctx.createLinearGradient(
       this.x,
       this.y,
-      this.x,
+      this.x + this.width,
       this.y + this.height
     );
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, this.color);
+    gradient.addColorStop(0, lightColor);
+    gradient.addColorStop(0.5, baseColor);
+    gradient.addColorStop(1, darkColor);
     ctx.fillStyle = gradient;
     ctx.fillRect(this.x, this.y, this.width, this.height);
 
-    // Add border
-    ctx.strokeStyle = "#2C3E50";
-    ctx.lineWidth = 2;
+    // Top highlight edge (simulate light reflection)
+    ctx.fillStyle = `rgba(255, 255, 255, 0.4)`;
+    ctx.fillRect(this.x, this.y, this.width, 3);
+
+    // Left highlight edge
+    ctx.fillRect(this.x, this.y, 3, this.height);
+
+    // Bottom dark edge (simulate shadow)
+    ctx.fillStyle = `rgba(0, 0, 0, 0.3)`;
+    ctx.fillRect(this.x, this.y + this.height - 3, this.width, 3);
+
+    // Right dark edge
+    ctx.fillRect(this.x + this.width - 3, this.y, 3, this.height);
+
+    // Add border for definition
+    ctx.strokeStyle = darkColor;
+    ctx.lineWidth = 1;
     ctx.strokeRect(this.x, this.y, this.width, this.height);
 
-    // Draw hit counter for multi-hit bricks
+    // Draw hit counter for multi-hit bricks with better contrast
     if (this.maxHits > 1 && this.maxHits !== Infinity) {
-      ctx.fillStyle = "#2C3E50";
+      // Add text shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
       ctx.font = "bold 14px Arial";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      ctx.fillText(
+        this.hits,
+        this.x + this.width / 2 + 1,
+        this.y + this.height / 2 + 1
+      );
+
+      // Draw white text
+      ctx.fillStyle = "#FFF";
       ctx.fillText(
         this.hits,
         this.x + this.width / 2,
