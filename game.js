@@ -151,6 +151,51 @@ function playGameOverJingle() {
   playNote(220.0, 1.2, 0.8); // A3 (held longer for dramatic effect)
 }
 
+function playStartGameSong() {
+  // Happy upbeat melody - about 3 seconds
+  const startTime = audioContext.currentTime;
+
+  // Helper function to play a note
+  const playNote = (frequency, startOffset, duration, volume = 0.2) => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+
+    osc.type = "square"; // Cheerful, video game-like sound
+    osc.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(volume, startTime + startOffset);
+    gain.gain.exponentialRampToValueAtTime(
+      0.01,
+      startTime + startOffset + duration
+    );
+
+    osc.start(startTime + startOffset);
+    osc.stop(startTime + startOffset + duration);
+  };
+
+  // Happy ascending melody: C - E - G - C (major chord arpeggio)
+  // Then a cheerful flourish
+  playNote(261.63, 0, 0.25); // C4
+  playNote(329.63, 0.25, 0.25); // E4
+  playNote(392.0, 0.5, 0.25); // G4
+  playNote(523.25, 0.75, 0.4); // C5
+
+  // Happy flourish
+  playNote(659.25, 1.2, 0.2); // E5
+  playNote(587.33, 1.4, 0.2); // D5
+  playNote(523.25, 1.6, 0.2); // C5
+  playNote(587.33, 1.8, 0.2); // D5
+  playNote(659.25, 2.0, 0.3); // E5
+  playNote(523.25, 2.3, 0.5); // C5 (final note)
+
+  // Add harmony notes for richness
+  playNote(392.0, 0.75, 0.4, 0.15); // G4 (harmony with C5)
+  playNote(659.25, 2.3, 0.5, 0.15); // E5 (harmony with final C5)
+}
+
 // Constants
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 600;
@@ -1372,6 +1417,7 @@ function hideModals() {
 // Game control functions
 function startGame() {
   hideModals();
+  playStartGameSong(); // Play happy startup song
   gameState = {
     score: 0,
     lives: 3,
@@ -1408,6 +1454,7 @@ function startGame() {
 
 function startGameFromLevel(levelIndex) {
   hideModals();
+  playStartGameSong(); // Play happy startup song
   gameState = {
     score: 0,
     lives: 3,
