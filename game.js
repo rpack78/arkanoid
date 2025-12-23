@@ -85,12 +85,12 @@ function playFallingSound() {
 
   oscillator.type = "sawtooth"; // Harsh sound for scream
 
-  // Start at high pitch (scream) and descend rapidly
-  oscillator.frequency.setValueAtTime(800, startTime);
-  oscillator.frequency.exponentialRampToValueAtTime(400, startTime + 0.3);
-  oscillator.frequency.exponentialRampToValueAtTime(200, startTime + 0.6);
-  oscillator.frequency.exponentialRampToValueAtTime(100, startTime + 1.0);
-  oscillator.frequency.exponentialRampToValueAtTime(50, startTime + duration);
+  // Start at lower pitch (scream) and descend rapidly
+  oscillator.frequency.setValueAtTime(600, startTime);
+  oscillator.frequency.exponentialRampToValueAtTime(300, startTime + 0.3);
+  oscillator.frequency.exponentialRampToValueAtTime(150, startTime + 0.6);
+  oscillator.frequency.exponentialRampToValueAtTime(75, startTime + 1.0);
+  oscillator.frequency.exponentialRampToValueAtTime(35, startTime + duration);
 
   // Volume fades out as falling away
   gainNode.gain.setValueAtTime(0.4, startTime);
@@ -108,7 +108,7 @@ function playFallingSound() {
     echo.connect(echoGain);
     echoGain.connect(audioContext.destination);
     echo.type = "sine";
-    echo.frequency.value = 300;
+    echo.frequency.value = 220;
     echoGain.gain.setValueAtTime(0.15, audioContext.currentTime);
     echoGain.gain.exponentialRampToValueAtTime(
       0.01,
