@@ -79,6 +79,7 @@ let gameState = {
   isGameOver: false,
   isLevelComplete: false,
   isRunning: false,
+  ballStuckToPaddle: true,
 };
 
 // Paddle Object
@@ -131,8 +132,14 @@ const ball = {
   speed: INITIAL_BALL_SPEED,
 
   update: function () {
-    this.x += this.dx;
-    this.y += this.dy;
+    if (gameState.ballStuckToPaddle) {
+      // Keep ball centered on paddle
+      this.x = paddle.x + paddle.width / 2;
+      this.y = paddle.y - this.radius;
+    } else {
+      this.x += this.dx;
+      this.y += this.dy;
+    }
   },
 
   draw: function () {
@@ -154,11 +161,17 @@ const ball = {
   },
 
   reset: function () {
-    this.x = CANVAS_WIDTH / 2;
-    this.y = CANVAS_HEIGHT / 2;
-    this.dx = INITIAL_BALL_SPEED * (Math.random() > 0.5 ? 1 : -1);
-    this.dy = -INITIAL_BALL_SPEED;
+    this.x = paddle.x + paddle.width / 2;
+    this.y = paddle.y - this.radius;
+    // Predictable angle to the right (45 degrees up and to the right)
+    this.dx = INITIAL_BALL_SPEED * 0.707; // cos(45°) ≈ 0.707
+    this.dy = -INITIAL_BALL_SPEED * 0.707; // sin(45°) ≈ 0.707
     this.speed = INITIAL_BALL_SPEED;
+    gameState.ballStuckToPaddle = true;
+  },
+
+  launch: function () {
+    gameState.ballStuckToPaddle = false;
   },
 };
 
@@ -401,9 +414,13 @@ function gameLoop() {
 
   // Update
   ball.update();
-  checkBallWallCollision();
-  checkBallPaddleCollision();
-  checkBallBrickCollision();
+
+  // Only check collisions when ball is not stuck to paddle
+  if (!gameState.ballStuckToPaddle) {
+    checkBallWallCollision();
+    checkBallPaddleCollision();
+    checkBallBrickCollision();
+  }
 
   // Check level complete
   if (isLevelComplete()) {
@@ -464,6 +481,7 @@ function startGame() {
     isGameOver: false,
     isLevelComplete: false,
     isRunning: true,
+    ballStuckToPaddle: true,
   };
 
   loadLevel(0);
@@ -506,6 +524,14 @@ canvas.addEventListener("mousemove", (e) => {
   const rect = canvas.getBoundingClientRect();
   const mouseX = e.clientX - rect.left;
   paddle.update(mouseX);
+});
+
+canvas.addEventListener("click", (e) => {
+  if (!gameState.isRunning) return;
+
+  if (gameState.ballStuckToPaddle) {
+    ball.launch();
+  }
 });
 
 // Keyboard controls
