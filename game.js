@@ -3,6 +3,51 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+// Audio Context for sound effects
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+// Sound effect functions
+function playSound(frequency, duration, type = "sine") {
+  const oscillator = audioContext.createOscillator();
+  const gainNode = audioContext.createGain();
+
+  oscillator.connect(gainNode);
+  gainNode.connect(audioContext.destination);
+
+  oscillator.frequency.value = frequency;
+  oscillator.type = type;
+
+  gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+  gainNode.gain.exponentialRampToValueAtTime(
+    0.01,
+    audioContext.currentTime + duration
+  );
+
+  oscillator.start(audioContext.currentTime);
+  oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playPaddleSound() {
+  // Lower ping sound (around 200Hz)
+  playSound(200, 0.1);
+}
+
+function playBrickHitSound() {
+  // Higher ping sound (around 600Hz)
+  playSound(600, 0.08);
+}
+
+function playBrickBreakSound() {
+  // Short crash/breaking sound (multiple frequencies)
+  playSound(150, 0.15, "sawtooth");
+  setTimeout(() => playSound(100, 0.1, "sawtooth"), 30);
+}
+
+function playWallSound() {
+  // Tink/tap sound (around 800Hz, very short)
+  playSound(800, 0.05);
+}
+
 // Constants
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 600;
@@ -191,8 +236,10 @@ class Brick {
       this.isDestroyed = true;
       gameState.score += this.points;
       updateUI();
+      playBrickBreakSound();
       return true;
     }
+    playBrickHitSound();
     return false;
   }
 }
@@ -247,6 +294,9 @@ function checkBallPaddleCollision() {
     if (Math.abs(ball.dy) < 2) {
       ball.dy = ball.dy > 0 ? 2 : -2;
     }
+
+    // Play paddle hit sound
+    playPaddleSound();
   }
 }
 
@@ -286,11 +336,13 @@ function checkBallWallCollision() {
   // Left and right walls
   if (ball.x - ball.radius <= 0 || ball.x + ball.radius >= CANVAS_WIDTH) {
     ball.dx = -ball.dx;
+    playWallSound();
   }
 
   // Top wall
   if (ball.y - ball.radius <= 0) {
     ball.dy = -ball.dy;
+    playWallSound();
   }
 
   // Bottom wall (lose life)
