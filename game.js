@@ -660,6 +660,16 @@ function checkExtraBallBrickCollision(ball) {
       ball.y + ball.radius > brick.y &&
       ball.y - ball.radius < brick.y + brick.height
     ) {
+      // Calculate overlap/penetration on each axis
+      const overlapLeft = ball.x + ball.radius - brick.x;
+      const overlapRight = brick.x + brick.width - (ball.x - ball.radius);
+      const overlapTop = ball.y + ball.radius - brick.y;
+      const overlapBottom = brick.y + brick.height - (ball.y - ball.radius);
+
+      // Find minimum overlap to determine collision side
+      const minOverlapX = Math.min(overlapLeft, overlapRight);
+      const minOverlapY = Math.min(overlapTop, overlapBottom);
+
       const ballCenterX = ball.x;
       const ballCenterY = ball.y;
       const brickCenterX = brick.x + brick.width / 2;
@@ -668,9 +678,17 @@ function checkExtraBallBrickCollision(ball) {
       const deltaY = ballCenterY - brickCenterY;
 
       let impactSide = "center";
-      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+      let bounceX = false;
+      let bounceY = false;
+
+      // Use penetration depth to determine bounce direction
+      if (minOverlapX < minOverlapY) {
+        // Horizontal collision (left or right side)
+        bounceX = true;
         impactSide = deltaX > 0 ? "right" : "left";
       } else {
+        // Vertical collision (top or bottom side)
+        bounceY = true;
         impactSide = deltaY > 0 ? "bottom" : "top";
       }
 
@@ -693,9 +711,10 @@ function checkExtraBallBrickCollision(ball) {
       }
 
       // Normal ball bounces off brick
-      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+      if (bounceX) {
         ball.dx = -ball.dx;
-      } else {
+      }
+      if (bounceY) {
         ball.dy = -ball.dy;
       }
 
@@ -858,20 +877,36 @@ function checkBallBrickCollision() {
       ball.y + ball.radius > brick.y &&
       ball.y - ball.radius < brick.y + brick.height
     ) {
-      // Determine collision side before hitting brick
+      // Calculate overlap/penetration on each axis
+      const overlapLeft = ball.x + ball.radius - brick.x;
+      const overlapRight = brick.x + brick.width - (ball.x - ball.radius);
+      const overlapTop = ball.y + ball.radius - brick.y;
+      const overlapBottom = brick.y + brick.height - (ball.y - ball.radius);
+
+      // Find minimum overlap to determine collision side
+      const minOverlapX = Math.min(overlapLeft, overlapRight);
+      const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+      // Determine collision side more accurately
       const ballCenterX = ball.x;
       const ballCenterY = ball.y;
       const brickCenterX = brick.x + brick.width / 2;
       const brickCenterY = brick.y + brick.height / 2;
-
       const deltaX = ballCenterX - brickCenterX;
       const deltaY = ballCenterY - brickCenterY;
 
-      // Determine which side was hit
       let impactSide = "center";
-      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+      let bounceX = false;
+      let bounceY = false;
+
+      // Use penetration depth to determine bounce direction
+      if (minOverlapX < minOverlapY) {
+        // Horizontal collision (left or right side)
+        bounceX = true;
         impactSide = deltaX > 0 ? "right" : "left";
       } else {
+        // Vertical collision (top or bottom side)
+        bounceY = true;
         impactSide = deltaY > 0 ? "bottom" : "top";
       }
 
@@ -897,9 +932,10 @@ function checkBallBrickCollision() {
       }
 
       // Normal ball bounces off brick
-      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+      if (bounceX) {
         ball.dx = -ball.dx;
-      } else {
+      }
+      if (bounceY) {
         ball.dy = -ball.dy;
       }
 
