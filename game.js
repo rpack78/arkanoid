@@ -205,7 +205,7 @@ const BALL_RADIUS = 8;
 const BRICK_WIDTH = 75;
 const BRICK_HEIGHT = 20;
 const BRICK_PADDING = 5;
-const INITIAL_BALL_SPEED = 4;
+const INITIAL_BALL_SPEED = 400;
 const BRICK_OFFSET_TOP = 80;
 const BRICK_OFFSET_LEFT = 10;
 
@@ -234,6 +234,7 @@ let gameState = {
   powerupsSpawned: 0,
   maxPowerupsPerLevel: 0,
   animationTime: 0,
+  lastFrameTime: 0,
 };
 
 // Paddle Object
@@ -380,14 +381,14 @@ const ball = {
   radius: BALL_RADIUS,
   speed: INITIAL_BALL_SPEED,
 
-  update: function () {
+  update: function (deltaTime) {
     if (gameState.ballStuckToPaddle) {
       // Keep ball centered on paddle
       this.x = paddle.x + paddle.width / 2;
       this.y = paddle.y - this.radius;
     } else {
-      this.x += this.dx;
-      this.y += this.dy;
+      this.x += this.dx * deltaTime;
+      this.y += this.dy * deltaTime;
     }
   },
 
@@ -753,14 +754,14 @@ function createMultiBalls(count) {
     const newBall = {
       x: ball.x,
       y: ball.y,
-      dx: (Math.random() - 0.5) * 8,
+      dx: (Math.random() - 0.5) * 400,
       dy: -INITIAL_BALL_SPEED,
       radius: BALL_RADIUS,
       speed: INITIAL_BALL_SPEED,
 
-      update: function () {
-        this.x += this.dx;
-        this.y += this.dy;
+      update: function (deltaTime) {
+        this.x += this.dx * deltaTime;
+        this.y += this.dy * deltaTime;
       },
 
       draw: function () {
@@ -824,10 +825,10 @@ function createMultiBalls(count) {
 }
 
 // Update extra balls
-function updateExtraBalls() {
+function updateExtraBalls(deltaTime) {
   for (let i = extraBalls.length - 1; i >= 0; i--) {
     const ball = extraBalls[i];
-    ball.update();
+    ball.update(deltaTime);
 
     // Check wall collisions
     if (ball.x - ball.radius <= 0 || ball.x + ball.radius >= CANVAS_WIDTH) {
@@ -1340,8 +1341,13 @@ function drawUI() {
 }
 
 // Game Loop
-function gameLoop() {
+function gameLoop(timestamp) {
   if (gameState.isPaused || gameState.isGameOver) return;
+
+  // Calculate deltaTime in seconds
+  if (!gameState.lastFrameTime) gameState.lastFrameTime = timestamp;
+  const deltaTime = (timestamp - gameState.lastFrameTime) / 1000;
+  gameState.lastFrameTime = timestamp;
 
   clearCanvas();
 
@@ -1349,10 +1355,10 @@ function gameLoop() {
   gameState.animationTime++;
 
   // Update
-  ball.update();
+  ball.update(deltaTime);
   updateParticles();
   updatePowerups();
-  updateExtraBalls();
+  updateExtraBalls(deltaTime);
 
   // Only check collisions when ball is not stuck to paddle
   if (!gameState.ballStuckToPaddle) {
