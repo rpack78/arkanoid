@@ -178,6 +178,95 @@ const ball = {
 // Bricks Array
 let bricks = [];
 
+// Particles Array
+let particles = [];
+
+// Particle Class
+class Particle {
+  constructor(x, y, color, angle, speed) {
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    this.size = Math.random() * 4 + 2; // Random size between 2-6
+    this.speed = speed;
+    this.angle = angle;
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+    this.life = 1.0; // 100% life
+    this.decay = Math.random() * 0.02 + 0.01; // Random decay rate
+    this.gravity = 0.15;
+  }
+
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += this.gravity; // Apply gravity
+    this.life -= this.decay;
+    this.size *= 0.98; // Shrink slightly
+  }
+
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.life;
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  isDead() {
+    return this.life <= 0 || this.size < 0.5;
+  }
+}
+
+// Create particles based on collision location
+function createParticles(x, y, color, impactSide) {
+  const particleCount = Math.floor(Math.random() * 8) + 12; // 12-20 particles
+
+  // Determine particle spray direction based on impact side
+  let angleRange = { min: 0, max: Math.PI * 2 }; // Default: all directions
+
+  switch (impactSide) {
+    case "left":
+      angleRange = { min: Math.PI * 0.25, max: Math.PI * 0.75 }; // Spray right
+      break;
+    case "right":
+      angleRange = { min: Math.PI * 1.25, max: Math.PI * 1.75 }; // Spray left
+      break;
+    case "top":
+      angleRange = { min: 0, max: Math.PI }; // Spray down
+      break;
+    case "bottom":
+      angleRange = { min: Math.PI, max: Math.PI * 2 }; // Spray up
+      break;
+  }
+
+  for (let i = 0; i < particleCount; i++) {
+    const angle =
+      angleRange.min + Math.random() * (angleRange.max - angleRange.min);
+    const speed = Math.random() * 3 + 2; // Random speed between 2-5
+    particles.push(new Particle(x, y, color, angle, speed));
+  }
+}
+
+// Update all particles
+function updateParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    particles[i].update();
+    if (particles[i].isDead()) {
+      particles.splice(i, 1);
+    }
+  }
+}
+
+// Draw all particles
+function drawParticles() {
+  for (let particle of particles) {
+    particle.draw();
+  }
+}
+
 // Brick Class
 class Brick {
   constructor(x, y, type) {
@@ -323,9 +412,7 @@ function checkBallBrickCollision() {
       ball.y + ball.radius > brick.y &&
       ball.y - ball.radius < brick.y + brick.height
     ) {
-      brick.hit();
-
-      // Determine collision side
+      // Determine collision side before hitting brick
       const ballCenterX = ball.x;
       const ballCenterY = ball.y;
       const brickCenterX = brick.x + brick.width / 2;
@@ -333,6 +420,22 @@ function checkBallBrickCollision() {
 
       const deltaX = ballCenterX - brickCenterX;
       const deltaY = ballCenterY - brickCenterY;
+
+      // Determine which side was hit
+      let impactSide = "center";
+      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+        impactSide = deltaX > 0 ? "right" : "left";
+      } else {
+        impactSide = deltaY > 0 ? "bottom" : "top";
+      }
+
+      // Check if brick was destroyed
+      const wasDestroyed = brick.hit();
+
+      // Create particles if brick was destroyed
+      if (wasDestroyed) {
+        createParticles(ballCenterX, ballCenterY, brick.color, impactSide);
+      }
 
       if (Math.abs(deltaX) > Math.abs(deltaY)) {
         ball.dx = -ball.dx;
@@ -414,6 +517,7 @@ function gameLoop() {
 
   // Update
   ball.update();
+  updateParticles();
 
   // Only check collisions when ball is not stuck to paddle
   if (!gameState.ballStuckToPaddle) {
@@ -431,6 +535,7 @@ function gameLoop() {
 
   // Draw
   drawBricks();
+  drawParticles();
   paddle.draw();
   ball.draw();
   drawUI();
