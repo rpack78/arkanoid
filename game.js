@@ -463,6 +463,10 @@ const ball = {
   },
 
   launch: function () {
+    // Launch at 65 degrees from horizontal (25 degrees from vertical)
+    const angleInRadians = (65 * Math.PI) / 180;
+    this.dx = INITIAL_BALL_SPEED * Math.cos(angleInRadians);
+    this.dy = -INITIAL_BALL_SPEED * Math.sin(angleInRadians);
     gameState.ballStuckToPaddle = false;
   },
 };
@@ -1151,12 +1155,23 @@ function checkBallPaddleCollision() {
       (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
 
     // Adjust ball angle based on hit position
-    ball.dx = hitPos * 5;
+    // Scale horizontal velocity based on where it hits (center = straight up, edges = more horizontal)
+    const maxHorizontalInfluence = INITIAL_BALL_SPEED * 1.1;
+    ball.dx = hitPos * maxHorizontalInfluence;
     ball.dy = -Math.abs(ball.dy);
+    
+    // Normalize to maintain consistent ball speed
+    const currentSpeed = Math.sqrt(ball.dx * ball.dx + ball.dy * ball.dy);
+    if (currentSpeed > 0) {
+      const speedMultiplier = ball.speed / currentSpeed;
+      ball.dx *= speedMultiplier;
+      ball.dy *= speedMultiplier;
+    }
 
     // Ensure minimum vertical speed
-    if (Math.abs(ball.dy) < 2) {
-      ball.dy = ball.dy > 0 ? 2 : -2;
+    const minVerticalSpeed = INITIAL_BALL_SPEED * 0.5;
+    if (Math.abs(ball.dy) < minVerticalSpeed) {
+      ball.dy = ball.dy > 0 ? minVerticalSpeed : -minVerticalSpeed;
     }
 
     // Play paddle hit sound
@@ -1251,12 +1266,24 @@ function checkBallWallCollision() {
   if (ball.x - ball.radius <= 0 || ball.x + ball.radius >= CANVAS_WIDTH) {
     ball.dx = -ball.dx;
     playWallSound();
+    
+    // Ensure minimum horizontal speed to prevent straight up/down
+    const minSpeed = INITIAL_BALL_SPEED * 0.3;
+    if (Math.abs(ball.dx) < minSpeed) {
+      ball.dx = ball.dx > 0 ? minSpeed : -minSpeed;
+    }
   }
 
   // Top wall
   if (ball.y - ball.radius <= 0) {
     ball.dy = -ball.dy;
     playWallSound();
+    
+    // Ensure minimum horizontal speed to prevent straight up/down
+    const minSpeed = INITIAL_BALL_SPEED * 0.3;
+    if (Math.abs(ball.dx) < minSpeed) {
+      ball.dx = ball.dx > 0 ? minSpeed : -minSpeed;
+    }
   }
 
   // Bottom wall (lose life)
