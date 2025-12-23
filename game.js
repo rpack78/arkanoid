@@ -37,10 +37,33 @@ function playBrickHitSound() {
   playSound(600, 0.08);
 }
 
-function playBrickBreakSound() {
+function playBrickBreakSound(impactSide = "center") {
   // Short crash/breaking sound (multiple frequencies)
-  playSound(150, 0.15, "sawtooth");
-  setTimeout(() => playSound(100, 0.1, "sawtooth"), 30);
+  // Vary the frequency based on where the brick was hit
+  let baseFreq = 150;
+  let secondFreq = 100;
+
+  switch (impactSide) {
+    case "left":
+      baseFreq = 180; // Higher pitch for left
+      secondFreq = 120;
+      break;
+    case "right":
+      baseFreq = 140; // Lower pitch for right
+      secondFreq = 90;
+      break;
+    case "top":
+      baseFreq = 200; // Highest pitch for top
+      secondFreq = 140;
+      break;
+    case "bottom":
+      baseFreq = 120; // Lowest pitch for bottom
+      secondFreq = 80;
+      break;
+  }
+
+  playSound(baseFreq, 0.15, "sawtooth");
+  setTimeout(() => playSound(secondFreq, 0.1, "sawtooth"), 30);
 }
 
 function playWallSound() {
@@ -330,7 +353,7 @@ class Brick {
     }
   }
 
-  hit() {
+  hit(impactSide = "center") {
     if (this.maxHits === Infinity) return false;
 
     this.hits--;
@@ -338,7 +361,7 @@ class Brick {
       this.isDestroyed = true;
       gameState.score += this.points;
       updateUI();
-      playBrickBreakSound();
+      playBrickBreakSound(impactSide);
       return true;
     }
     playBrickHitSound();
@@ -430,7 +453,7 @@ function checkBallBrickCollision() {
       }
 
       // Check if brick was destroyed
-      const wasDestroyed = brick.hit();
+      const wasDestroyed = brick.hit(impactSide);
 
       // Create particles if brick was destroyed
       if (wasDestroyed) {
