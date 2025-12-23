@@ -119,6 +119,38 @@ function playFallingSound() {
   }, 400);
 }
 
+function playGameOverJingle() {
+  // Sad descending melody - like a "wah wah wahhh"
+  const startTime = audioContext.currentTime;
+
+  // Helper function to play a note
+  const playNote = (frequency, startOffset, duration, volume = 0.25) => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+
+    osc.type = "triangle"; // Softer, sadder sound
+    osc.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(volume, startTime + startOffset);
+    gain.gain.exponentialRampToValueAtTime(
+      0.01,
+      startTime + startOffset + duration
+    );
+
+    osc.start(startTime + startOffset);
+    osc.stop(startTime + startOffset + duration);
+  };
+
+  // Sad descending melody: D - C - B♭ - A (in a lower octave)
+  playNote(293.66, 0, 0.4); // D4
+  playNote(261.63, 0.4, 0.4); // C4
+  playNote(233.08, 0.8, 0.4); // B♭3
+  playNote(220.0, 1.2, 0.8); // A3 (held longer for dramatic effect)
+}
+
 // Constants
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 600;
@@ -1316,6 +1348,7 @@ function showGameOver(victory) {
     title.textContent = "🎉 Congratulations! You Won! 🎉";
   } else {
     title.textContent = "Game Over!";
+    playGameOverJingle(); // Play sad jingle on defeat
   }
 
   finalScore.textContent = gameState.score;
