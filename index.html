@@ -34,6 +34,7 @@
     <!-- Control Buttons -->
     <div class="controls">
       <button id="startBtn" class="btn btn-primary">Start Game</button>
+      <button id="levelSelectBtn" class="btn btn-primary">Level Select</button>
       <button id="pauseBtn" class="btn btn-secondary" disabled>Pause</button>
       <button id="restartBtn" class="btn btn-secondary">Restart</button>
     </div>
@@ -53,6 +54,15 @@
         <h2>Level Complete!</h2>
         <p>Score: <span id="levelScore">0</span></p>
         <button id="nextLevelBtn" class="btn btn-primary">Next Level</button>
+      </div>
+    </div>
+
+    <!-- Level Select Overlay -->
+    <div id="levelSelectModal" class="modal hidden">
+      <div class="modal-content level-select-content">
+        <h2>Select Level</h2>
+        <div id="levelGrid" class="level-grid"></div>
+        <button id="closeLevelSelect" class="btn btn-secondary">Cancel</button>
       </div>
     </div>
 

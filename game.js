@@ -87,10 +87,13 @@ const BRICK_OFFSET_LEFT = 10;
 // Brick colors and properties
 const BRICK_TYPES = {
   0: { hits: 0, color: null, points: 0 }, // Empty
-  1: { hits: 1, color: "#FF6B6B", points: 50 }, // Red
-  2: { hits: 2, color: "#FFD93D", points: 100 }, // Yellow
-  3: { hits: 3, color: "#6BCB77", points: 150 }, // Green
-  4: { hits: Infinity, color: "#95A5A6", points: 0 }, // Gray (indestructible)
+  1: { hits: 1, color: "#3B7FD8", points: 50 }, // Blue
+  2: { hits: 2, color: "#1CC9C9", points: 100 }, // Cyan
+  3: { hits: 3, color: "#FFB93D", points: 150 }, // Orange/Yellow
+  4: { hits: 1, color: "#FF6B4F", points: 75 }, // Coral/Orange-Red
+  5: { hits: 2, color: "#E93B5A", points: 100 }, // Red
+  6: { hits: 3, color: "#E766D8", points: 150 }, // Pink/Magenta
+  7: { hits: Infinity, color: "#8A9299", points: 0 }, // Gray (indestructible)
 };
 
 // Game State
@@ -126,24 +129,78 @@ const paddle = {
   },
 
   draw: function () {
-    ctx.fillStyle = "#4ECDC4";
-    ctx.fillRect(this.x, this.y, this.width, this.height);
-
-    // Add gradient effect
-    const gradient = ctx.createLinearGradient(
-      this.x,
-      this.y,
-      this.x,
-      this.y + this.height
+    const capWidth = 20;
+    const middleWidth = this.width - capWidth * 2;
+    const bevelSize = 3;
+    
+    // Left cap (blue)
+    // Top highlight
+    ctx.fillStyle = "#6BA8E8";
+    ctx.fillRect(this.x, this.y, capWidth, bevelSize);
+    
+    // Main body
+    const leftGradient = ctx.createLinearGradient(
+      this.x, this.y + bevelSize,
+      this.x, this.y + this.height - bevelSize
     );
-    gradient.addColorStop(0, "#4ECDC4");
-    gradient.addColorStop(1, "#44A8A2");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(this.x, this.y, this.width, this.height);
-
-    // Add border
-    ctx.strokeStyle = "#2C7873";
-    ctx.lineWidth = 2;
+    leftGradient.addColorStop(0, "#4A8FD8");
+    leftGradient.addColorStop(1, "#3670B8");
+    ctx.fillStyle = leftGradient;
+    ctx.fillRect(this.x, this.y + bevelSize, capWidth, this.height - bevelSize * 2);
+    
+    // Bottom shadow
+    ctx.fillStyle = "#2656A0";
+    ctx.fillRect(this.x, this.y + this.height - bevelSize, capWidth, bevelSize);
+    
+    // Middle section (lighter gray/white)
+    // Top highlight
+    ctx.fillStyle = "#F5F5F5";
+    ctx.fillRect(this.x + capWidth, this.y, middleWidth, bevelSize);
+    
+    // Main body with slight gradient
+    const midGradient = ctx.createLinearGradient(
+      this.x + capWidth, this.y + bevelSize,
+      this.x + capWidth, this.y + this.height - bevelSize
+    );
+    midGradient.addColorStop(0, "#E8E8E8");
+    midGradient.addColorStop(0.5, "#D0D0D0");
+    midGradient.addColorStop(1, "#B8B8B8");
+    ctx.fillStyle = midGradient;
+    ctx.fillRect(this.x + capWidth, this.y + bevelSize, middleWidth, this.height - bevelSize * 2);
+    
+    // Bottom shadow
+    ctx.fillStyle = "#A0A0A0";
+    ctx.fillRect(this.x + capWidth, this.y + this.height - bevelSize, middleWidth, bevelSize);
+    
+    // Gold accent stripes on middle section
+    ctx.fillStyle = "#FFD700";
+    const stripeWidth = 3;
+    const stripeSpacing = 8;
+    ctx.fillRect(this.x + capWidth + stripeSpacing, this.y + bevelSize, stripeWidth, this.height - bevelSize * 2);
+    ctx.fillRect(this.x + capWidth + middleWidth - stripeSpacing - stripeWidth, this.y + bevelSize, stripeWidth, this.height - bevelSize * 2);
+    
+    // Right cap (blue)
+    // Top highlight
+    ctx.fillStyle = "#6BA8E8";
+    ctx.fillRect(this.x + this.width - capWidth, this.y, capWidth, bevelSize);
+    
+    // Main body
+    const rightGradient = ctx.createLinearGradient(
+      this.x + this.width - capWidth, this.y + bevelSize,
+      this.x + this.width - capWidth, this.y + this.height - bevelSize
+    );
+    rightGradient.addColorStop(0, "#4A8FD8");
+    rightGradient.addColorStop(1, "#3670B8");
+    ctx.fillStyle = rightGradient;
+    ctx.fillRect(this.x + this.width - capWidth, this.y + bevelSize, capWidth, this.height - bevelSize * 2);
+    
+    // Bottom shadow
+    ctx.fillStyle = "#2656A0";
+    ctx.fillRect(this.x + this.width - capWidth, this.y + this.height - bevelSize, capWidth, bevelSize);
+    
+    // Outer border
+    ctx.strokeStyle = "#1A4080";
+    ctx.lineWidth = 1;
     ctx.strokeRect(this.x, this.y, this.width, this.height);
   },
 };
@@ -752,52 +809,82 @@ class Brick {
           .padStart(2, "0");
     }
 
-    // Draw shadow for 3D effect (bottom-right)
-    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
-    ctx.fillRect(this.x + 3, this.y + 3, this.width, this.height);
-
     // Parse base color to create lighter and darker variants
     const r = parseInt(baseColor.slice(1, 3), 16);
     const g = parseInt(baseColor.slice(3, 5), 16);
     const b = parseInt(baseColor.slice(5, 7), 16);
 
     // Create lighter color for highlight (top-left light source)
-    const lighten = (val) => Math.min(255, val + 60);
+    const lighten = (val) => Math.min(255, val + 80);
     const lightColor = `rgb(${lighten(r)}, ${lighten(g)}, ${lighten(b)})`;
 
     // Create darker color for shadow areas
-    const darken = (val) => Math.max(0, val - 40);
+    const darken = (val) => Math.max(0, val - 60);
     const darkColor = `rgb(${darken(r)}, ${darken(g)}, ${darken(b)})`;
+    
+    // Very dark for deep shadow
+    const veryDark = (val) => Math.max(0, val - 100);
+    const veryDarkColor = `rgb(${veryDark(r)}, ${veryDark(g)}, ${veryDark(b)})`;
 
-    // Main brick body with gradient (light source from top-left)
-    const gradient = ctx.createLinearGradient(
-      this.x,
-      this.y,
-      this.x + this.width,
-      this.y + this.height
+    const bevelSize = 4;
+    
+    // Draw beveled brick with trapezoid shapes for 3D effect
+    
+    // Top beveled edge (bright highlight)
+    ctx.fillStyle = lightColor;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x + this.width, this.y);
+    ctx.lineTo(this.x + this.width - bevelSize, this.y + bevelSize);
+    ctx.lineTo(this.x + bevelSize, this.y + bevelSize);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Left beveled edge (medium highlight)
+    const semiLighten = (val) => Math.min(255, val + 40);
+    const semiLightColor = `rgb(${semiLighten(r)}, ${semiLighten(g)}, ${semiLighten(b)})`;
+    ctx.fillStyle = semiLightColor;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x + bevelSize, this.y + bevelSize);
+    ctx.lineTo(this.x + bevelSize, this.y + this.height - bevelSize);
+    ctx.lineTo(this.x, this.y + this.height);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Center face (main color)
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(
+      this.x + bevelSize,
+      this.y + bevelSize,
+      this.width - bevelSize * 2,
+      this.height - bevelSize * 2
     );
-    gradient.addColorStop(0, lightColor);
-    gradient.addColorStop(0.5, baseColor);
-    gradient.addColorStop(1, darkColor);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(this.x, this.y, this.width, this.height);
-
-    // Top highlight edge (simulate light reflection)
-    ctx.fillStyle = `rgba(255, 255, 255, 0.4)`;
-    ctx.fillRect(this.x, this.y, this.width, 3);
-
-    // Left highlight edge
-    ctx.fillRect(this.x, this.y, 3, this.height);
-
-    // Bottom dark edge (simulate shadow)
-    ctx.fillStyle = `rgba(0, 0, 0, 0.3)`;
-    ctx.fillRect(this.x, this.y + this.height - 3, this.width, 3);
-
-    // Right dark edge
-    ctx.fillRect(this.x + this.width - 3, this.y, 3, this.height);
-
-    // Add border for definition
-    ctx.strokeStyle = darkColor;
+    
+    // Right beveled edge (medium shadow)
+    const semiDarken = (val) => Math.max(0, val - 30);
+    const semiDarkColor = `rgb(${semiDarken(r)}, ${semiDarken(g)}, ${semiDarken(b)})`;
+    ctx.fillStyle = semiDarkColor;
+    ctx.beginPath();
+    ctx.moveTo(this.x + this.width, this.y);
+    ctx.lineTo(this.x + this.width, this.y + this.height);
+    ctx.lineTo(this.x + this.width - bevelSize, this.y + this.height - bevelSize);
+    ctx.lineTo(this.x + this.width - bevelSize, this.y + bevelSize);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Bottom beveled edge (dark shadow)
+    ctx.fillStyle = veryDarkColor;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y + this.height);
+    ctx.lineTo(this.x + bevelSize, this.y + this.height - bevelSize);
+    ctx.lineTo(this.x + this.width - bevelSize, this.y + this.height - bevelSize);
+    ctx.lineTo(this.x + this.width, this.y + this.height);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Outer border for definition
+    ctx.strokeStyle = veryDarkColor;
     ctx.lineWidth = 1;
     ctx.strokeRect(this.x, this.y, this.width, this.height);
 
@@ -1146,6 +1233,7 @@ function showLevelComplete() {
 function hideModals() {
   document.getElementById("gameOverModal").classList.add("hidden");
   document.getElementById("levelCompleteModal").classList.add("hidden");
+  document.getElementById("levelSelectModal").classList.add("hidden");
 }
 
 // Game control functions
@@ -1176,11 +1264,47 @@ function startGame() {
     superBall: false,
   };
 
+  // Clear extra balls
+  extraBalls = [];
+
+  // Load first level
+  loadLevel(0);
+  updateUI();
+  gameLoop();
+}
+
+function startGameFromLevel(levelIndex) {
+  hideModals();
+  gameState = {
+    score: 0,
+    lives: 3,
+    currentLevel: levelIndex,
+    isPaused: false,
+    isGameOver: false,
+    isLevelComplete: false,
+    isRunning: true,
+    ballStuckToPaddle: true,
+    powerupsSpawned: 0,
+    maxPowerupsPerLevel: 0,
+    animationTime: 0,
+  };
+
+  // Reset paddle size
+  paddle.width = PADDLE_WIDTH;
+
+  // Reset all active powerups
+  activePowerups = {
+    longerPaddle: false,
+    slowerBall: false,
+    stickyBall: false,
+    superBall: false,
+  };
+
   // Clear powerups and extra balls
   powerups = [];
   extraBalls = [];
 
-  loadLevel(0);
+  loadLevel(levelIndex);
   updateUI();
 
   document.getElementById("startBtn").disabled = true;
@@ -1213,6 +1337,35 @@ function nextLevel() {
   gameLoop();
 }
 
+// Level Select Functions
+function showLevelSelect() {
+  const modal = document.getElementById("levelSelectModal");
+  const grid = document.getElementById("levelGrid");
+  
+  // Clear existing buttons
+  grid.innerHTML = "";
+  
+  // Create a button for each level
+  LEVELS.forEach((level, index) => {
+    const btn = document.createElement("button");
+    btn.className = "level-btn";
+    btn.innerHTML = `
+      <div class="level-number">${index + 1}</div>
+      <div class="level-name">${level.name.replace("Level " + (index + 1) + " - ", "")}</div>
+    `;
+    btn.addEventListener("click", () => {
+      startGameFromLevel(index);
+    });
+    grid.appendChild(btn);
+  });
+  
+  modal.classList.remove("hidden");
+}
+
+function hideLevelSelect() {
+  document.getElementById("levelSelectModal").classList.add("hidden");
+}
+
 // Event Listeners
 canvas.addEventListener("mousemove", (e) => {
   if (!gameState.isRunning) return;
@@ -1240,6 +1393,8 @@ document.addEventListener("keydown", (e) => {
 
 // Button event listeners
 document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("levelSelectBtn").addEventListener("click", showLevelSelect);
+document.getElementById("closeLevelSelect").addEventListener("click", hideLevelSelect);
 document.getElementById("pauseBtn").addEventListener("click", pauseGame);
 document.getElementById("restartBtn").addEventListener("click", restartGame);
 document
