@@ -71,6 +71,54 @@ function playWallSound() {
   playSound(800, 0.05);
 }
 
+function playFallingSound() {
+  // Man falling down a well - descending pitch scream
+  const startTime = audioContext.currentTime;
+  const duration = 1.5; // Total fall duration
+
+  // Create oscillator for the scream
+  const oscillator = audioContext.createOscillator();
+  const gainNode = audioContext.createGain();
+
+  oscillator.connect(gainNode);
+  gainNode.connect(audioContext.destination);
+
+  oscillator.type = "sawtooth"; // Harsh sound for scream
+
+  // Start at high pitch (scream) and descend rapidly
+  oscillator.frequency.setValueAtTime(800, startTime);
+  oscillator.frequency.exponentialRampToValueAtTime(400, startTime + 0.3);
+  oscillator.frequency.exponentialRampToValueAtTime(200, startTime + 0.6);
+  oscillator.frequency.exponentialRampToValueAtTime(100, startTime + 1.0);
+  oscillator.frequency.exponentialRampToValueAtTime(50, startTime + duration);
+
+  // Volume fades out as falling away
+  gainNode.gain.setValueAtTime(0.4, startTime);
+  gainNode.gain.setValueAtTime(0.35, startTime + 0.3);
+  gainNode.gain.exponentialRampToValueAtTime(0.15, startTime + 0.8);
+  gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+
+  oscillator.start(startTime);
+  oscillator.stop(startTime + duration);
+
+  // Add echo effect for the well
+  setTimeout(() => {
+    const echo = audioContext.createOscillator();
+    const echoGain = audioContext.createGain();
+    echo.connect(echoGain);
+    echoGain.connect(audioContext.destination);
+    echo.type = "sine";
+    echo.frequency.value = 300;
+    echoGain.gain.setValueAtTime(0.15, audioContext.currentTime);
+    echoGain.gain.exponentialRampToValueAtTime(
+      0.01,
+      audioContext.currentTime + 0.3
+    );
+    echo.start(audioContext.currentTime);
+    echo.stop(audioContext.currentTime + 0.3);
+  }, 400);
+}
+
 // Constants
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 600;
@@ -132,72 +180,113 @@ const paddle = {
     const capWidth = 20;
     const middleWidth = this.width - capWidth * 2;
     const bevelSize = 3;
-    
+
     // Left cap (blue)
     // Top highlight
     ctx.fillStyle = "#6BA8E8";
     ctx.fillRect(this.x, this.y, capWidth, bevelSize);
-    
+
     // Main body
     const leftGradient = ctx.createLinearGradient(
-      this.x, this.y + bevelSize,
-      this.x, this.y + this.height - bevelSize
+      this.x,
+      this.y + bevelSize,
+      this.x,
+      this.y + this.height - bevelSize
     );
     leftGradient.addColorStop(0, "#4A8FD8");
     leftGradient.addColorStop(1, "#3670B8");
     ctx.fillStyle = leftGradient;
-    ctx.fillRect(this.x, this.y + bevelSize, capWidth, this.height - bevelSize * 2);
-    
+    ctx.fillRect(
+      this.x,
+      this.y + bevelSize,
+      capWidth,
+      this.height - bevelSize * 2
+    );
+
     // Bottom shadow
     ctx.fillStyle = "#2656A0";
     ctx.fillRect(this.x, this.y + this.height - bevelSize, capWidth, bevelSize);
-    
+
     // Middle section (lighter gray/white)
     // Top highlight
     ctx.fillStyle = "#F5F5F5";
     ctx.fillRect(this.x + capWidth, this.y, middleWidth, bevelSize);
-    
+
     // Main body with slight gradient
     const midGradient = ctx.createLinearGradient(
-      this.x + capWidth, this.y + bevelSize,
-      this.x + capWidth, this.y + this.height - bevelSize
+      this.x + capWidth,
+      this.y + bevelSize,
+      this.x + capWidth,
+      this.y + this.height - bevelSize
     );
     midGradient.addColorStop(0, "#E8E8E8");
     midGradient.addColorStop(0.5, "#D0D0D0");
     midGradient.addColorStop(1, "#B8B8B8");
     ctx.fillStyle = midGradient;
-    ctx.fillRect(this.x + capWidth, this.y + bevelSize, middleWidth, this.height - bevelSize * 2);
-    
+    ctx.fillRect(
+      this.x + capWidth,
+      this.y + bevelSize,
+      middleWidth,
+      this.height - bevelSize * 2
+    );
+
     // Bottom shadow
     ctx.fillStyle = "#A0A0A0";
-    ctx.fillRect(this.x + capWidth, this.y + this.height - bevelSize, middleWidth, bevelSize);
-    
+    ctx.fillRect(
+      this.x + capWidth,
+      this.y + this.height - bevelSize,
+      middleWidth,
+      bevelSize
+    );
+
     // Gold accent stripes on middle section
     ctx.fillStyle = "#FFD700";
     const stripeWidth = 3;
     const stripeSpacing = 8;
-    ctx.fillRect(this.x + capWidth + stripeSpacing, this.y + bevelSize, stripeWidth, this.height - bevelSize * 2);
-    ctx.fillRect(this.x + capWidth + middleWidth - stripeSpacing - stripeWidth, this.y + bevelSize, stripeWidth, this.height - bevelSize * 2);
-    
+    ctx.fillRect(
+      this.x + capWidth + stripeSpacing,
+      this.y + bevelSize,
+      stripeWidth,
+      this.height - bevelSize * 2
+    );
+    ctx.fillRect(
+      this.x + capWidth + middleWidth - stripeSpacing - stripeWidth,
+      this.y + bevelSize,
+      stripeWidth,
+      this.height - bevelSize * 2
+    );
+
     // Right cap (blue)
     // Top highlight
     ctx.fillStyle = "#6BA8E8";
     ctx.fillRect(this.x + this.width - capWidth, this.y, capWidth, bevelSize);
-    
+
     // Main body
     const rightGradient = ctx.createLinearGradient(
-      this.x + this.width - capWidth, this.y + bevelSize,
-      this.x + this.width - capWidth, this.y + this.height - bevelSize
+      this.x + this.width - capWidth,
+      this.y + bevelSize,
+      this.x + this.width - capWidth,
+      this.y + this.height - bevelSize
     );
     rightGradient.addColorStop(0, "#4A8FD8");
     rightGradient.addColorStop(1, "#3670B8");
     ctx.fillStyle = rightGradient;
-    ctx.fillRect(this.x + this.width - capWidth, this.y + bevelSize, capWidth, this.height - bevelSize * 2);
-    
+    ctx.fillRect(
+      this.x + this.width - capWidth,
+      this.y + bevelSize,
+      capWidth,
+      this.height - bevelSize * 2
+    );
+
     // Bottom shadow
     ctx.fillStyle = "#2656A0";
-    ctx.fillRect(this.x + this.width - capWidth, this.y + this.height - bevelSize, capWidth, bevelSize);
-    
+    ctx.fillRect(
+      this.x + this.width - capWidth,
+      this.y + this.height - bevelSize,
+      capWidth,
+      bevelSize
+    );
+
     // Outer border
     ctx.strokeStyle = "#1A4080";
     ctx.lineWidth = 1;
@@ -821,15 +910,15 @@ class Brick {
     // Create darker color for shadow areas
     const darken = (val) => Math.max(0, val - 60);
     const darkColor = `rgb(${darken(r)}, ${darken(g)}, ${darken(b)})`;
-    
+
     // Very dark for deep shadow
     const veryDark = (val) => Math.max(0, val - 100);
     const veryDarkColor = `rgb(${veryDark(r)}, ${veryDark(g)}, ${veryDark(b)})`;
 
     const bevelSize = 4;
-    
+
     // Draw beveled brick with trapezoid shapes for 3D effect
-    
+
     // Top beveled edge (bright highlight)
     ctx.fillStyle = lightColor;
     ctx.beginPath();
@@ -839,10 +928,12 @@ class Brick {
     ctx.lineTo(this.x + bevelSize, this.y + bevelSize);
     ctx.closePath();
     ctx.fill();
-    
+
     // Left beveled edge (medium highlight)
     const semiLighten = (val) => Math.min(255, val + 40);
-    const semiLightColor = `rgb(${semiLighten(r)}, ${semiLighten(g)}, ${semiLighten(b)})`;
+    const semiLightColor = `rgb(${semiLighten(r)}, ${semiLighten(
+      g
+    )}, ${semiLighten(b)})`;
     ctx.fillStyle = semiLightColor;
     ctx.beginPath();
     ctx.moveTo(this.x, this.y);
@@ -851,7 +942,7 @@ class Brick {
     ctx.lineTo(this.x, this.y + this.height);
     ctx.closePath();
     ctx.fill();
-    
+
     // Center face (main color)
     ctx.fillStyle = baseColor;
     ctx.fillRect(
@@ -860,29 +951,37 @@ class Brick {
       this.width - bevelSize * 2,
       this.height - bevelSize * 2
     );
-    
+
     // Right beveled edge (medium shadow)
     const semiDarken = (val) => Math.max(0, val - 30);
-    const semiDarkColor = `rgb(${semiDarken(r)}, ${semiDarken(g)}, ${semiDarken(b)})`;
+    const semiDarkColor = `rgb(${semiDarken(r)}, ${semiDarken(g)}, ${semiDarken(
+      b
+    )})`;
     ctx.fillStyle = semiDarkColor;
     ctx.beginPath();
     ctx.moveTo(this.x + this.width, this.y);
     ctx.lineTo(this.x + this.width, this.y + this.height);
-    ctx.lineTo(this.x + this.width - bevelSize, this.y + this.height - bevelSize);
+    ctx.lineTo(
+      this.x + this.width - bevelSize,
+      this.y + this.height - bevelSize
+    );
     ctx.lineTo(this.x + this.width - bevelSize, this.y + bevelSize);
     ctx.closePath();
     ctx.fill();
-    
+
     // Bottom beveled edge (dark shadow)
     ctx.fillStyle = veryDarkColor;
     ctx.beginPath();
     ctx.moveTo(this.x, this.y + this.height);
     ctx.lineTo(this.x + bevelSize, this.y + this.height - bevelSize);
-    ctx.lineTo(this.x + this.width - bevelSize, this.y + this.height - bevelSize);
+    ctx.lineTo(
+      this.x + this.width - bevelSize,
+      this.y + this.height - bevelSize
+    );
     ctx.lineTo(this.x + this.width, this.y + this.height);
     ctx.closePath();
     ctx.fill();
-    
+
     // Outer border for definition
     ctx.strokeStyle = veryDarkColor;
     ctx.lineWidth = 1;
@@ -1087,6 +1186,7 @@ function checkBallWallCollision() {
     // Only lose a life if there are no extra balls still in play
     if (extraBalls.length === 0) {
       gameState.lives--;
+      playFallingSound(); // Play falling down well sound
       updateUI();
 
       if (gameState.lives <= 0) {
@@ -1341,24 +1441,27 @@ function nextLevel() {
 function showLevelSelect() {
   const modal = document.getElementById("levelSelectModal");
   const grid = document.getElementById("levelGrid");
-  
+
   // Clear existing buttons
   grid.innerHTML = "";
-  
+
   // Create a button for each level
   LEVELS.forEach((level, index) => {
     const btn = document.createElement("button");
     btn.className = "level-btn";
     btn.innerHTML = `
       <div class="level-number">${index + 1}</div>
-      <div class="level-name">${level.name.replace("Level " + (index + 1) + " - ", "")}</div>
+      <div class="level-name">${level.name.replace(
+        "Level " + (index + 1) + " - ",
+        ""
+      )}</div>
     `;
     btn.addEventListener("click", () => {
       startGameFromLevel(index);
     });
     grid.appendChild(btn);
   });
-  
+
   modal.classList.remove("hidden");
 }
 
@@ -1393,8 +1496,12 @@ document.addEventListener("keydown", (e) => {
 
 // Button event listeners
 document.getElementById("startBtn").addEventListener("click", startGame);
-document.getElementById("levelSelectBtn").addEventListener("click", showLevelSelect);
-document.getElementById("closeLevelSelect").addEventListener("click", hideLevelSelect);
+document
+  .getElementById("levelSelectBtn")
+  .addEventListener("click", showLevelSelect);
+document
+  .getElementById("closeLevelSelect")
+  .addEventListener("click", hideLevelSelect);
 document.getElementById("pauseBtn").addEventListener("click", pauseGame);
 document.getElementById("restartBtn").addEventListener("click", restartGame);
 document
