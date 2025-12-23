@@ -918,13 +918,19 @@ function checkBallWallCollision() {
 
   // Bottom wall (lose life)
   if (ball.y - ball.radius >= CANVAS_HEIGHT) {
-    gameState.lives--;
-    updateUI();
+    // Only lose a life if there are no extra balls still in play
+    if (extraBalls.length === 0) {
+      gameState.lives--;
+      updateUI();
 
-    if (gameState.lives <= 0) {
-      gameState.isGameOver = true;
-      showGameOver(false);
+      if (gameState.lives <= 0) {
+        gameState.isGameOver = true;
+        showGameOver(false);
+      } else {
+        ball.reset();
+      }
     } else {
+      // Just reset the main ball position without losing a life
       ball.reset();
     }
   }
