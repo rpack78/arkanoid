@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arkanoid Brick Breaker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="game-container">
+    <h1>Arkanoid Brick Breaker</h1>
+
+    <!-- Game Info Panel -->
+    <div class="game-info">
+      <div class="info-item">
+        <span class="label">Score:</span>
+        <span id="score">0</span>
+      </div>
+      <div class="info-item">
+        <span class="label">Lives:</span>
+        <span id="lives">3</span>
+      </div>
+      <div class="info-item">
+        <span class="label">Level:</span>
+        <span id="level">1</span>
+      </div>
+    </div>
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <!-- Control Buttons -->
+    <div class="controls">
+      <button id="startBtn" class="btn btn-primary">Start Game</button>
+      <button id="pauseBtn" class="btn btn-secondary" disabled>Pause</button>
+      <button id="restartBtn" class="btn btn-secondary">Restart</button>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverModal" class="modal hidden">
+      <div class="modal-content">
+        <h2>Game Over!</h2>
+        <p>Final Score: <span id="finalScore">0</span></p>
+        <button id="restartFromGameOver" class="btn btn-primary">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div id="levelCompleteModal" class="modal hidden">
+      <div class="modal-content">
+        <h2>Level Complete!</h2>
+        <p>Score: <span id="levelScore">0</span></p>
+        <button id="nextLevelBtn" class="btn btn-primary">Next Level</button>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="instructions">
+      <h3>How to Play</h3>
+      <p>🖱️ Move your mouse to control the paddle</p>
+      <p>⚡ Break all the bricks to complete each level</p>
+      <p>❤️ Don't let the ball fall off the bottom!</p>
+      <p>🎨 Brick Types: Red (1 hit), Yellow (2 hits), Green (3 hits), Gray (indestructible)</p>
+    </div>
+  </div>
+
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+
+</html>

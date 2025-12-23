@@ -1,0 +1,490 @@
+// Arkanoid Game Engine
+// Canvas and Context
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Constants
+const CANVAS_WIDTH = 800;
+const CANVAS_HEIGHT = 600;
+const PADDLE_WIDTH = 100;
+const PADDLE_HEIGHT = 15;
+const BALL_RADIUS = 8;
+const BRICK_WIDTH = 75;
+const BRICK_HEIGHT = 20;
+const BRICK_PADDING = 5;
+const INITIAL_BALL_SPEED = 4;
+const BRICK_OFFSET_TOP = 80;
+const BRICK_OFFSET_LEFT = 10;
+
+// Brick colors and properties
+const BRICK_TYPES = {
+  0: { hits: 0, color: null, points: 0 }, // Empty
+  1: { hits: 1, color: "#FF6B6B", points: 50 }, // Red
+  2: { hits: 2, color: "#FFD93D", points: 100 }, // Yellow
+  3: { hits: 3, color: "#6BCB77", points: 150 }, // Green
+  4: { hits: Infinity, color: "#95A5A6", points: 0 }, // Gray (indestructible)
+};
+
+// Game State
+let gameState = {
+  score: 0,
+  lives: 3,
+  currentLevel: 0,
+  isPaused: false,
+  isGameOver: false,
+  isLevelComplete: false,
+  isRunning: false,
+};
+
+// Paddle Object
+const paddle = {
+  x: CANVAS_WIDTH / 2 - PADDLE_WIDTH / 2,
+  y: CANVAS_HEIGHT - 40,
+  width: PADDLE_WIDTH,
+  height: PADDLE_HEIGHT,
+  speed: 8,
+
+  update: function (mouseX) {
+    this.x = mouseX - this.width / 2;
+    // Keep paddle within canvas bounds
+    if (this.x < 0) this.x = 0;
+    if (this.x + this.width > CANVAS_WIDTH) {
+      this.x = CANVAS_WIDTH - this.width;
+    }
+  },
+
+  draw: function () {
+    ctx.fillStyle = "#4ECDC4";
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+
+    // Add gradient effect
+    const gradient = ctx.createLinearGradient(
+      this.x,
+      this.y,
+      this.x,
+      this.y + this.height
+    );
+    gradient.addColorStop(0, "#4ECDC4");
+    gradient.addColorStop(1, "#44A8A2");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+
+    // Add border
+    ctx.strokeStyle = "#2C7873";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(this.x, this.y, this.width, this.height);
+  },
+};
+
+// Ball Object
+const ball = {
+  x: CANVAS_WIDTH / 2,
+  y: CANVAS_HEIGHT / 2,
+  dx: INITIAL_BALL_SPEED,
+  dy: -INITIAL_BALL_SPEED,
+  radius: BALL_RADIUS,
+  speed: INITIAL_BALL_SPEED,
+
+  update: function () {
+    this.x += this.dx;
+    this.y += this.dy;
+  },
+
+  draw: function () {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    const gradient = ctx.createRadialGradient(
+      this.x,
+      this.y,
+      0,
+      this.x,
+      this.y,
+      this.radius
+    );
+    gradient.addColorStop(0, "#FFE66D");
+    gradient.addColorStop(1, "#FF6B6B");
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.closePath();
+  },
+
+  reset: function () {
+    this.x = CANVAS_WIDTH / 2;
+    this.y = CANVAS_HEIGHT / 2;
+    this.dx = INITIAL_BALL_SPEED * (Math.random() > 0.5 ? 1 : -1);
+    this.dy = -INITIAL_BALL_SPEED;
+    this.speed = INITIAL_BALL_SPEED;
+  },
+};
+
+// Bricks Array
+let bricks = [];
+
+// Brick Class
+class Brick {
+  constructor(x, y, type) {
+    this.x = x;
+    this.y = y;
+    this.width = BRICK_WIDTH;
+    this.height = BRICK_HEIGHT;
+    this.type = type;
+    this.maxHits = BRICK_TYPES[type].hits;
+    this.hits = this.maxHits;
+    this.isDestroyed = false;
+    this.color = BRICK_TYPES[type].color;
+    this.points = BRICK_TYPES[type].points;
+  }
+
+  draw() {
+    if (this.isDestroyed) return;
+
+    // Calculate color intensity based on hits remaining
+    let color = this.color;
+    if (this.hits < this.maxHits && this.maxHits !== Infinity) {
+      const opacity = this.hits / this.maxHits;
+      color =
+        this.color +
+        Math.floor(opacity * 100)
+          .toString(16)
+          .padStart(2, "0");
+    }
+
+    ctx.fillStyle = color;
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+
+    // Add gradient effect
+    const gradient = ctx.createLinearGradient(
+      this.x,
+      this.y,
+      this.x,
+      this.y + this.height
+    );
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, this.color);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+
+    // Add border
+    ctx.strokeStyle = "#2C3E50";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+    // Draw hit counter for multi-hit bricks
+    if (this.maxHits > 1 && this.maxHits !== Infinity) {
+      ctx.fillStyle = "#2C3E50";
+      ctx.font = "bold 14px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        this.hits,
+        this.x + this.width / 2,
+        this.y + this.height / 2
+      );
+    }
+  }
+
+  hit() {
+    if (this.maxHits === Infinity) return false;
+
+    this.hits--;
+    if (this.hits <= 0) {
+      this.isDestroyed = true;
+      gameState.score += this.points;
+      updateUI();
+      return true;
+    }
+    return false;
+  }
+}
+
+// Create bricks from level pattern
+function createBricksFromPattern(pattern) {
+  bricks = [];
+  for (let row = 0; row < pattern.length; row++) {
+    for (let col = 0; col < pattern[row].length; col++) {
+      const type = pattern[row][col];
+      if (type !== 0) {
+        const x = BRICK_OFFSET_LEFT + col * (BRICK_WIDTH + BRICK_PADDING);
+        const y = BRICK_OFFSET_TOP + row * (BRICK_HEIGHT + BRICK_PADDING);
+        bricks.push(new Brick(x, y, type));
+      }
+    }
+  }
+}
+
+// Load level
+function loadLevel(levelIndex) {
+  if (levelIndex >= LEVELS.length) {
+    // Game completed!
+    gameState.isGameOver = true;
+    showGameOver(true);
+    return;
+  }
+
+  gameState.currentLevel = levelIndex;
+  createBricksFromPattern(LEVELS[levelIndex].pattern);
+  ball.reset();
+  updateUI();
+}
+
+// Collision Detection
+function checkBallPaddleCollision() {
+  if (
+    ball.y + ball.radius >= paddle.y &&
+    ball.x >= paddle.x &&
+    ball.x <= paddle.x + paddle.width &&
+    ball.dy > 0
+  ) {
+    // Calculate hit position on paddle (-1 to 1)
+    const hitPos =
+      (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+
+    // Adjust ball angle based on hit position
+    ball.dx = hitPos * 5;
+    ball.dy = -Math.abs(ball.dy);
+
+    // Ensure minimum vertical speed
+    if (Math.abs(ball.dy) < 2) {
+      ball.dy = ball.dy > 0 ? 2 : -2;
+    }
+  }
+}
+
+function checkBallBrickCollision() {
+  for (let brick of bricks) {
+    if (brick.isDestroyed) continue;
+
+    if (
+      ball.x + ball.radius > brick.x &&
+      ball.x - ball.radius < brick.x + brick.width &&
+      ball.y + ball.radius > brick.y &&
+      ball.y - ball.radius < brick.y + brick.height
+    ) {
+      brick.hit();
+
+      // Determine collision side
+      const ballCenterX = ball.x;
+      const ballCenterY = ball.y;
+      const brickCenterX = brick.x + brick.width / 2;
+      const brickCenterY = brick.y + brick.height / 2;
+
+      const deltaX = ballCenterX - brickCenterX;
+      const deltaY = ballCenterY - brickCenterY;
+
+      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+        ball.dx = -ball.dx;
+      } else {
+        ball.dy = -ball.dy;
+      }
+
+      break;
+    }
+  }
+}
+
+function checkBallWallCollision() {
+  // Left and right walls
+  if (ball.x - ball.radius <= 0 || ball.x + ball.radius >= CANVAS_WIDTH) {
+    ball.dx = -ball.dx;
+  }
+
+  // Top wall
+  if (ball.y - ball.radius <= 0) {
+    ball.dy = -ball.dy;
+  }
+
+  // Bottom wall (lose life)
+  if (ball.y - ball.radius >= CANVAS_HEIGHT) {
+    gameState.lives--;
+    updateUI();
+
+    if (gameState.lives <= 0) {
+      gameState.isGameOver = true;
+      showGameOver(false);
+    } else {
+      ball.reset();
+    }
+  }
+}
+
+// Check if level is complete
+function isLevelComplete() {
+  return bricks.every(
+    (brick) => brick.isDestroyed || brick.maxHits === Infinity
+  );
+}
+
+// Update UI
+function updateUI() {
+  document.getElementById("score").textContent = gameState.score;
+  document.getElementById("lives").textContent = gameState.lives;
+  document.getElementById("level").textContent = gameState.currentLevel + 1;
+}
+
+// Draw functions
+function clearCanvas() {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+}
+
+function drawBricks() {
+  for (let brick of bricks) {
+    brick.draw();
+  }
+}
+
+function drawUI() {
+  // Draw level name
+  ctx.fillStyle = "#FFF";
+  ctx.font = "bold 20px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(LEVELS[gameState.currentLevel].name, CANVAS_WIDTH / 2, 30);
+}
+
+// Game Loop
+function gameLoop() {
+  if (gameState.isPaused || gameState.isGameOver) return;
+
+  clearCanvas();
+
+  // Update
+  ball.update();
+  checkBallWallCollision();
+  checkBallPaddleCollision();
+  checkBallBrickCollision();
+
+  // Check level complete
+  if (isLevelComplete()) {
+    gameState.isLevelComplete = true;
+    showLevelComplete();
+    return;
+  }
+
+  // Draw
+  drawBricks();
+  paddle.draw();
+  ball.draw();
+  drawUI();
+
+  if (gameState.isRunning) {
+    requestAnimationFrame(gameLoop);
+  }
+}
+
+// Modal functions
+function showGameOver(victory) {
+  gameState.isRunning = false;
+  const modal = document.getElementById("gameOverModal");
+  const finalScore = document.getElementById("finalScore");
+  const title = modal.querySelector("h2");
+
+  if (victory) {
+    title.textContent = "🎉 Congratulations! You Won! 🎉";
+  } else {
+    title.textContent = "Game Over!";
+  }
+
+  finalScore.textContent = gameState.score;
+  modal.classList.remove("hidden");
+}
+
+function showLevelComplete() {
+  gameState.isRunning = false;
+  const modal = document.getElementById("levelCompleteModal");
+  const levelScore = document.getElementById("levelScore");
+  levelScore.textContent = gameState.score;
+  modal.classList.remove("hidden");
+}
+
+function hideModals() {
+  document.getElementById("gameOverModal").classList.add("hidden");
+  document.getElementById("levelCompleteModal").classList.add("hidden");
+}
+
+// Game control functions
+function startGame() {
+  hideModals();
+  gameState = {
+    score: 0,
+    lives: 3,
+    currentLevel: 0,
+    isPaused: false,
+    isGameOver: false,
+    isLevelComplete: false,
+    isRunning: true,
+  };
+
+  loadLevel(0);
+  updateUI();
+
+  document.getElementById("startBtn").disabled = true;
+  document.getElementById("pauseBtn").disabled = false;
+
+  gameLoop();
+}
+
+function pauseGame() {
+  gameState.isPaused = !gameState.isPaused;
+  const pauseBtn = document.getElementById("pauseBtn");
+
+  if (gameState.isPaused) {
+    pauseBtn.textContent = "Resume";
+  } else {
+    pauseBtn.textContent = "Pause";
+    gameLoop();
+  }
+}
+
+function restartGame() {
+  startGame();
+}
+
+function nextLevel() {
+  hideModals();
+  gameState.isLevelComplete = false;
+  loadLevel(gameState.currentLevel + 1);
+  gameState.isRunning = true;
+  gameLoop();
+}
+
+// Event Listeners
+canvas.addEventListener("mousemove", (e) => {
+  if (!gameState.isRunning) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  paddle.update(mouseX);
+});
+
+// Keyboard controls
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && gameState.isRunning) {
+    e.preventDefault();
+    pauseGame();
+  }
+});
+
+// Button event listeners
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("pauseBtn").addEventListener("click", pauseGame);
+document.getElementById("restartBtn").addEventListener("click", restartGame);
+document
+  .getElementById("restartFromGameOver")
+  .addEventListener("click", restartGame);
+document.getElementById("nextLevelBtn").addEventListener("click", nextLevel);
+
+// Initialize
+updateUI();
+clearCanvas();
+paddle.draw();
+ball.draw();
+
+// Draw welcome message
+ctx.fillStyle = "#FFF";
+ctx.font = "bold 30px Arial";
+ctx.textAlign = "center";
+ctx.fillText(
+  'Click "Start Game" to Begin!',
+  CANVAS_WIDTH / 2,
+  CANVAS_HEIGHT / 2
+);
